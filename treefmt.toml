@@ -7,6 +7,8 @@ excludes = [
   # npm rewrites both on install.
   "package.json",
   "package-lock.json",
+  # A verbatim copy of clauctl's capture, so `cmp` against the source works.
+  "src/content/blog/claude-settings/tool-schemas.json",
 ]
 
 [formatter.prettier]

@@ -2,7 +2,7 @@
 title: "Claude Code settings recommendations"
 description: "Settings to keep Claude Code from misinforming, contradicting, and burying its own agent."
 pubDate: 2026-10-23
-updatedDate: 2026-10-28
+updatedDate: 2026-11-28
 heroImage: 'tool-costs-hero.svg'
 ---
 import { Code } from 'astro:components';
@@ -32,7 +32,7 @@ My work suffers when I'm given contradictory instructions, buried in stuff I'll 
   </ul>
 </nav>
 
-All this was tested with Claude Code 2.1.280 by inspecting session files, asking Claude what it sees, intercepting API requests, and being obsessive in a variety of other ways.
+All this was tested with Claude Code 2.1.332 by inspecting session files, asking Claude what it sees, intercepting API requests, and being obsessive in a variety of other ways.
 
 <h2 id="keep">Keep your sessions</h2>
 
@@ -61,7 +61,7 @@ TOTAL_TOKENS_REMINDER's default setting causes it to regularly see this message:
 <total_tokens>15000000 tokens left</total_tokens>
 ```
 
-The count goes down as the assistant turn goes on, but resets to 15M every time you send a message, so it's always pretty close to 15M. It's some kind of a task budget, _not_ a measure of how much context window the model has left or how far you are into your 5-hour or weekly usage. Your context window is 200k or 1M tokens; the model is told it has 15M. I have no idea why this flag exists or why it is on by default. Note that this flag is enum-valued, not boolean-valued, so you have to set it to `"off"`, not `false`.
+The count goes down as the assistant turn goes on, but resets to 15M every time you send a message, so it's always pretty close to 15M. It's some kind of a task budget, _not_ a measure of how much context window the model has left or how far you are into your 5-hour or weekly usage. Your context window is 200k or 1M tokens; the model is told it has 15M. I have no idea why this flag exists or why it is on by default. Since Claude Code 2.1.332 the default depends on the model: it's off for the newest Opus, Sonnet, Fable and Mythos models (5.5, 5.5, 5.2 and 5.2), but still on for Haiku 5.5 and every older model, so the setting still matters if you switch models. Note that this flag is enum-valued, not boolean-valued, so you have to set it to `"off"`, not `false`.
 
 ENABLE_TOKEN_USAGE_ATTACHMENT is an actually useful version that's off by default. It tells the agent roughly how much context window it has left with messages like this:
 
@@ -93,7 +93,7 @@ Anybody who's had to deal with pointless bureaucratic approvals will find this p
 
 Of course the agent persisted without complaint and got the job done. Stock Claude Code makes it very difficult to notice this behavior, because it either collapses everything into "Ran 5 shell commands" or shows the full outputs. The above capture is from [clauctl](https://github.com/geraschenko/clauctl), my own wrapper around the Claude Agent SDK; it's been lightly edited for clarity.
 
-It turns out that THRIFTY_SONIC causes the assistant to get this guidance in auto and bypass-permissions mode:
+It turns out that THRIFTY_SONIC causes the assistant to get this guidance in auto and bypass-permissions mode (and since 2.1.326, interactive sessions start in auto mode wherever it's available, unless you set `defaultMode`):
 
 > Do your work through the Bash tool wherever it can accomplish the job: read
 > files with cat, head, or sed -n, search with grep and find, and make file
@@ -103,11 +103,13 @@ It turns out that THRIFTY_SONIC causes the assistant to get this guidance in aut
 
 The Bash-maxxing guidance is completely hidden from you. It's not shown in the terminal or the session file. It's injected by the harness when it builds the API request.
 
-Meanwhile, the Bash tool's own definition (in the same request) says:
+Meanwhile, the Bash tool's definition says:
 
 > IMPORTANT: Avoid using this tool to run `cat`, `head`, `tail`, `sed`, `awk`,
 > or `echo` commands, unless explicitly instructed or after you have verified
 > that a dedicated tool cannot accomplish your task.
+
+This text is removed from the tool definition when the Bash-maxxing guidance is on (at least in 2.1.332), but the definition is frozen at startup (to avoid breaking prompt caching), so if you start in default mode and shift+tab to switch to auto mode, the agent gets mixed messages.
 
 <h2 id="tools">Trim tools and features you don't use</h2>
 
@@ -120,6 +122,7 @@ Tool definitions are included in _every_ call to the model. That's how the agent
 If a tool is "deferred," its definition is only included once the agent requests it with the ToolSearch tool, so leaving it enabled doesn't do so much damage, but I still prefer to disable tools I don't want to use.
 
 <h3 id="tool-list">Token cost and definition of each tool</h3>
+
 <ToolCostChart />
 
 <h3 id="feature-list">What the features do</h3>
@@ -146,6 +149,6 @@ This is a handy way to see the token costs of all MCP servers, skills, and memor
 
 **Give the agent what it needs.** If the model's context window leaves out important instructions or tools, or includes junk it doesn't need, the agent will tenaciously work with whatever it has to get the job done. The worst junk is a falsehood that actively points it in the wrong direction. The agent will be more efficient, reliable, and helpful when the contents of the context window are exactly what it needs. That includes tool definitions, the system prompt, CLAUDE.md files, any harness nudges, and the conversation itself, so ask for what you actually want, not for things you won't read or use.
 
-**Pay attention to individual traces.** Agents are not (yet?) good at recognizing systemic friction. If they can work around a problem, the costs remain hidden from you. On a team, attentively working with individuals produces more insight than a broad formal survey. In the same way, curiosity about the moment-to-moment experience of agents is super valuable. When you notice friction, the agent is often great at helping to diagnose and fix it, but you have to ask. (Aside: it baffles me how underutilized forking and rewinding are; they're the perfect tools for side quests like this. I'll write more on this soon.)
+**Pay attention to individual traces.** Agents are not (yet?) good at recognizing systemic friction. If they can work around a problem, the costs remain hidden from you. On a team, attentively working with individuals produces more insight than a broad formal survey. In the same way, curiosity about the moment-to-moment experience of agents is super valuable. When you notice friction, the agent is often great at helping to diagnose and fix it, but you have to ask. Aside: it baffles me how underutilized forking and rewinding are; they're the perfect tools for side quests like this.
 
 The more you give them what they need, the less attention you'll need to pay. But don't stop paying attention too early.

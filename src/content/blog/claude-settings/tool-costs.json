@@ -1,150 +1,138 @@
 {
-  "claudeVersion": "2.1.280",
+  "claudeVersion": "2.1.332",
   "tokenizerModel": "claude-opus-5-5",
+  "countedDefinitionsDigest": "8d7880a181a253e9a5e426b74267865d279e7c934ea0a6df3d5af4b734b61eec",
   "tools": [
     {
       "name": "Agent",
-      "isDeferred": false,
-      "tokens": 1072
+      "tokens": 1734
     },
     {
       "name": "AskUserQuestion",
-      "isDeferred": false,
-      "tokens": 1464
+      "tokens": 1548
     },
     {
       "name": "Bash",
-      "isDeferred": false,
-      "tokens": 1072
+      "tokens": 1276
     },
     {
       "name": "CronCreate",
-      "isDeferred": true,
-      "tokens": 1510
+      "tokens": 1574
     },
     {
       "name": "CronDelete",
-      "isDeferred": true,
       "tokens": 151
     },
     {
       "name": "CronList",
-      "isDeferred": true,
       "tokens": 99
     },
     {
       "name": "DeferredToolPlaceholder",
-      "isDeferred": true,
       "tokens": 78
     },
     {
       "name": "DesignSync",
-      "isDeferred": true,
-      "tokens": 3322
+      "tokens": 4003
     },
     {
       "name": "Edit",
-      "isDeferred": false,
       "tokens": 348
     },
     {
       "name": "EnterPlanMode",
-      "isDeferred": true,
       "tokens": 1612
     },
     {
       "name": "EnterWorktree",
-      "isDeferred": true,
       "tokens": 1396
     },
     {
       "name": "ExitPlanMode",
-      "isDeferred": true,
       "tokens": 880
     },
     {
       "name": "ExitWorktree",
-      "isDeferred": true,
-      "tokens": 913
+      "tokens": 1032
     },
     {
       "name": "ListAgents",
-      "isDeferred": false,
-      "tokens": 405
+      "tokens": 646
+    },
+    {
+      "name": "McpTaskCheck",
+      "tokens": 218
     },
     {
       "name": "Monitor",
-      "isDeferred": true,
-      "tokens": 2989
+      "tokens": 2991
     },
     {
       "name": "NotebookEdit",
-      "isDeferred": true,
       "tokens": 632
     },
     {
       "name": "PushNotification",
-      "isDeferred": true,
-      "tokens": 580
+      "tokens": 577
     },
     {
       "name": "Read",
-      "isDeferred": false,
-      "tokens": 608
+      "tokens": 712
     },
     {
       "name": "RemoteTrigger",
-      "isDeferred": true,
-      "tokens": 1329
+      "tokens": 1633
     },
     {
       "name": "ReportFindings",
-      "isDeferred": false,
-      "tokens": 821
+      "tokens": 907
     },
     {
       "name": "ScheduleWakeup",
-      "isDeferred": false,
       "tokens": 1695
     },
     {
       "name": "SendMessage",
-      "isDeferred": true,
-      "tokens": 1991
+      "tokens": 2137
+    },
+    {
+      "name": "SendToProject",
+      "tokens": 2672
+    },
+    {
+      "name": "SendToProjectContext",
+      "tokens": 256
     },
     {
       "name": "Skill",
-      "isDeferred": false,
-      "tokens": 623
+      "tokens": 621
+    },
+    {
+      "name": "SubagentHandback",
+      "tokens": 289
     },
     {
       "name": "TaskStop",
-      "isDeferred": true,
-      "tokens": 302
+      "tokens": 294
     },
     {
       "name": "ToolSearch",
-      "isDeferred": false,
-      "tokens": 535
+      "tokens": 526
     },
     {
       "name": "WebFetch",
-      "isDeferred": true,
-      "tokens": 332
+      "tokens": 410
     },
     {
       "name": "WebSearch",
-      "isDeferred": true,
-      "tokens": 310
+      "tokens": 439
     },
     {
       "name": "Workflow",
-      "isDeferred": false,
-      "tokens": 1979
+      "tokens": 2064
     },
     {
       "name": "Write",
-      "isDeferred": false,
       "tokens": 236
     }
   ]

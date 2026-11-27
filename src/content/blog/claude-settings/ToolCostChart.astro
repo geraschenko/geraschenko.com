@@ -6,9 +6,11 @@ import toolCostsJson from './tool-costs.json';
 import { schemaParams } from './schema-params';
 import {
   barColours,
-  chartOrder,
+  chartGroupCosts,
+  countedDefinitionsDigest,
   removedToolNames,
   toolSchemas,
+  type ChartGroup,
   type ToolCosts,
   type ToolSchema,
 } from './tool-costs';
@@ -16,10 +18,9 @@ import { renderToolMarkdown } from './tool-markdown';
 import SchemaParams from './SchemaParams.astro';
 
 const toolCosts: ToolCosts = toolCostsJson;
-if (toolCosts.claudeVersion !== toolSchemas.claudeVersion) {
+if (toolCosts.countedDefinitionsDigest !== countedDefinitionsDigest(toolSchemas)) {
   throw new Error(
-    `tool-costs.json is for Claude Code ${toolCosts.claudeVersion}, tool-schemas.json for ` +
-      `${toolSchemas.claudeVersion}; rerun generate-tool-costs.ts`,
+    'tool-costs.json was counted from a different tool-schemas.json; rerun generate-tool-costs.ts',
   );
 }
 const toolSchemaByName = new Map(toolSchemas.tools.map((tool) => [tool.name, tool]));
@@ -29,36 +30,36 @@ const toolSchema = (name: string): ToolSchema => {
   return schema;
 };
 
-const orderedCosts = chartOrder(toolCosts.tools);
 const removedNames = removedToolNames(toolSettings);
-const maxTokens = Math.max(...orderedCosts.map((cost) => cost.tokens));
-const chartGroups = [
-  { heading: 'Always included', costs: orderedCosts.filter((cost) => !cost.isDeferred) },
-  {
-    heading: 'Deferred: included only if fetched',
-    costs: orderedCosts.filter((cost) => cost.isDeferred),
-  },
-];
+const maxTokens = Math.max(...toolCosts.tools.map((cost) => cost.tokens));
+const chartGroupHeading: Record<ChartGroup, string> = {
+  'main-loaded': 'Always included',
+  'main-deferred': 'Deferred: included only if fetched',
+  'subagent-only': 'Subagents only: never in your main context',
+};
 
 // Line-break opportunities at camelCase boundaries, so narrow screens wrap
 // `DeferredToolPlaceholder` between words.
 const nameWords = (name: string): string[] => name.split(/(?<=[a-z])(?=[A-Z])/);
 ---
 
-Number of tokens each tool adds to a request, counted by the API for {toolCosts.tokenizerModel}.
-This is the tool list for Claude Code {toolCosts.claudeVersion}. Click a tool to see its definition.
-Tools removed by the settings above are indicated by <span class="swatch" />.
+Number of tokens each tool adds to a request: Claude Code {toolCosts.claudeVersion}'s tools for
+<code>{toolSchemas.model}</code> in auto mode, counted with its tokenizer. Click a tool to see its
+definition. Tools removed by the settings above are indicated by <span class="swatch" />.
 <figure class="tool-cost-chart">
   <div class="rows">
-    {chartGroups.map((group) => (
+    {chartGroupCosts(toolCosts.tools, toolSchemas).map((groupCosts) => (
       <>
-        <h3>{group.heading}</h3>
-        {group.costs.map((cost) => {
+        <h3>{chartGroupHeading[groupCosts.chartGroup]}</h3>
+        {groupCosts.costs.map((cost) => {
           const schema = toolSchema(cost.name);
           const params = schemaParams(schema.input_schema);
           return (
             <details
-              class:list={{ removed: removedNames.has(cost.name), deferred: cost.isDeferred }}
+              class:list={{
+                removed: removedNames.has(cost.name),
+                deferred: groupCosts.chartGroup === 'main-deferred',
+              }}
             >
               <summary>
                 <code class="name">

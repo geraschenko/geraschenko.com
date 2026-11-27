@@ -1,5 +1,5 @@
 // A tool's input schema as a parameter list for readers, in place of raw
-// JSON Schema. Covers the keywords Claude Code 2.1.280's tool schemas use,
+// JSON Schema. Covers the keywords Claude Code 2.1.332's tool schemas use,
 // except `pattern` and `format`.
 
 import type { JsonSchema } from './tool-costs.ts';

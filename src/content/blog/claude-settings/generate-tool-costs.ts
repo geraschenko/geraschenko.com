@@ -4,21 +4,32 @@
  * countTokens endpoint (free, rate-limited; needs ANTHROPIC_API_KEY).
  *
  * Usage: node src/content/blog/claude-settings/generate-tool-costs.ts
+ * (node ≥ 22.18, which runs .ts directly).
+ *
+ * tool-schemas.json is a copy of clauctl's scripts/claude-tools/tool-schemas.json
+ * capture. After refreshing it, run this script, then generate-hero-image.ts;
+ * ToolCostChart.astro fails the build while tool-costs.json was counted from a
+ * different capture.
  */
 
 import Anthropic from '@anthropic-ai/sdk';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { ToolCost, ToolCosts, ToolSchema, ToolSchemas } from './tool-costs.ts';
+import {
+  countedDefinitionsDigest,
+  type ToolCost,
+  type ToolCosts,
+  type ToolSchema,
+  type ToolSchemas,
+} from './tool-costs.ts';
 
-// Claude Code's default model at 2.1.280. The tokenizer differs between
-// models, so the output records which one counted.
-const tokenizerModel = 'claude-opus-5-5';
+/** The part of a tool definition that the token count covers. */
+type CountedTool = Pick<ToolSchema, 'name' | 'description' | 'input_schema'>;
 
 // The API adds fixed tool-use instructions to any request that has tools, so
 // a tool's cost is measured against a request holding only this one.
-const referenceTool: ToolSchema = {
+const referenceTool: CountedTool = {
   name: 'reference',
   description: '',
   input_schema: { type: 'object' },
@@ -26,9 +37,9 @@ const referenceTool: ToolSchema = {
 
 const postDir = dirname(fileURLToPath(import.meta.url));
 
-// Only the fields the model reads; without defer_loading, every definition is
-// counted as if it were loaded.
-function apiTool(tool: ToolSchema): Anthropic.Tool {
+// Only the fields the model reads, without defer_loading, so every definition
+// is counted as if it were loaded.
+function apiTool(tool: CountedTool): Anthropic.Tool {
   return {
     name: tool.name,
     description: tool.description,
@@ -36,9 +47,13 @@ function apiTool(tool: ToolSchema): Anthropic.Tool {
   };
 }
 
-async function requestTokens(client: Anthropic, tools: ToolSchema[]): Promise<number> {
+async function requestTokens(
+  client: Anthropic,
+  model: string,
+  tools: CountedTool[],
+): Promise<number> {
   const response = await client.messages.countTokens({
-    model: tokenizerModel,
+    model,
     messages: [{ role: 'user', content: 'x' }],
     tools: tools.map(apiTool),
   });
@@ -47,13 +62,13 @@ async function requestTokens(client: Anthropic, tools: ToolSchema[]): Promise<nu
 
 async function toolCost(
   client: Anthropic,
+  model: string,
   tool: ToolSchema,
   referenceTokens: number,
 ): Promise<ToolCost> {
   return {
     name: tool.name,
-    isDeferred: tool.defer_loading === true,
-    tokens: (await requestTokens(client, [referenceTool, tool])) - referenceTokens,
+    tokens: (await requestTokens(client, model, [referenceTool, tool])) - referenceTokens,
   };
 }
 
@@ -62,15 +77,19 @@ const toolSchemas: ToolSchemas = JSON.parse(
 );
 // The SDK retries rate-limit errors with exponential backoff.
 const client = new Anthropic({ maxRetries: 10 });
-const referenceTokens = await requestTokens(client, [referenceTool]);
+// Counted with the capture's model: descriptions depend on the model, and so
+// can the tokenizer.
+const tokenizerModel = toolSchemas.model;
+const referenceTokens = await requestTokens(client, tokenizerModel, [referenceTool]);
 const costs: ToolCost[] = [];
 for (const tool of toolSchemas.tools) {
-  costs.push(await toolCost(client, tool, referenceTokens));
+  costs.push(await toolCost(client, tokenizerModel, tool, referenceTokens));
   console.error(`${tool.name}: ${costs.at(-1)?.tokens}`);
 }
 const toolCosts: ToolCosts = {
   claudeVersion: toolSchemas.claudeVersion,
   tokenizerModel,
+  countedDefinitionsDigest: countedDefinitionsDigest(toolSchemas),
   tools: costs,
 };
 writeFileSync(join(postDir, 'tool-costs.json'), JSON.stringify(toolCosts, null, 2) + '\n');
