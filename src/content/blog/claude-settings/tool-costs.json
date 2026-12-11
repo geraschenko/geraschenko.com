@@ -1,7 +1,7 @@
 {
-  "claudeVersion": "2.1.332",
+  "claudeVersion": "2.1.337",
   "tokenizerModel": "claude-opus-5-5",
-  "countedDefinitionsDigest": "8d7880a181a253e9a5e426b74267865d279e7c934ea0a6df3d5af4b734b61eec",
+  "countedDefinitionsDigest": "b24cda447dd68541973eff08b32ee4fd080170cb07b8ff6bba7923deda6f80e8",
   "tools": [
     {
       "name": "Agent",
@@ -81,7 +81,7 @@
     },
     {
       "name": "RemoteTrigger",
-      "tokens": 1633
+      "tokens": 2383
     },
     {
       "name": "ReportFindings",

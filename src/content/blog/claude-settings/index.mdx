@@ -2,7 +2,7 @@
 title: "Claude Code settings recommendations"
 description: "Settings to keep Claude Code from misinforming, contradicting, and burying its own agent."
 pubDate: 2026-10-23
-updatedDate: 2026-11-28
+updatedDate: 2026-12-10
 heroImage: 'tool-costs-hero.svg'
 ---
 import { Code } from 'astro:components';
@@ -32,7 +32,7 @@ My work suffers when I'm given contradictory instructions, buried in stuff I'll 
   </ul>
 </nav>
 
-All this was tested with Claude Code 2.1.332 by inspecting session files, asking Claude what it sees, intercepting API requests, and being obsessive in a variety of other ways.
+All this was tested with Claude Code 2.1.337 by inspecting session files, asking Claude what it sees, intercepting API requests, and being obsessive in a variety of other ways.
 
 <h2 id="keep">Keep your sessions</h2>
 
@@ -109,7 +109,7 @@ Meanwhile, the Bash tool's definition says:
 > or `echo` commands, unless explicitly instructed or after you have verified
 > that a dedicated tool cannot accomplish your task.
 
-This text is removed from the tool definition when the Bash-maxxing guidance is on (at least in 2.1.332), but the definition is frozen at startup (to avoid breaking prompt caching), so if you start in default mode and shift+tab to switch to auto mode, the agent gets mixed messages.
+This text is removed from the tool definition when the Bash-maxxing guidance is on (at least in 2.1.337), but the definition is frozen at startup (to avoid breaking prompt caching), so if you start in default mode and shift+tab to switch to auto mode, the agent gets mixed messages.
 
 <h2 id="tools">Trim tools and features you don't use</h2>
 
