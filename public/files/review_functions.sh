@@ -79,8 +79,17 @@ review_done() {
     return 1
   fi
 
-  if ! git reset "$original_branch"; then
+  # A soft reset keeps the review's index, which knows every path of the
+  # change and every file the reviewer added or renamed. A mixed reset
+  # would leave those that the original branch lacks untracked, and the
+  # commit below would drop them.
+  if ! git reset --soft "$original_branch"; then
     echo "review_done: git reset to '$original_branch' failed."
+    return 1
+  fi
+
+  if ! git add --update :/; then
+    echo "review_done: git add failed."
     return 1
   fi
 
@@ -89,28 +98,36 @@ review_done() {
     return 1
   fi
 
+  local untracked_files
+  untracked_files=$(git ls-files --others --exclude-standard --full-name :/)
+  if [ -n "$untracked_files" ]; then
+    echo "review_done: untracked files are left out of the review commit:"
+    echo "$untracked_files" | sed 's/^/  /'
+  fi
+
+  if git diff --cached --quiet; then
+    echo "review_done: no tracked review feedback to commit."
+  else
+    # The review branch is deleted only after the commit. If it were deleted
+    # first and the commit failed, the next review_start would commit the
+    # reviewer's edits as the agent's changes.
+    if ! git commit -m "$review_commit_msg"; then
+      echo "review_done: failed to commit review feedback. It is staged on '$original_branch'."
+      echo "review_done: fix the cause, run 'git commit', then 'git branch -d $review_branch'."
+      return 1
+    fi
+
+    local review_commit
+    review_commit=$(git rev-parse HEAD)
+    local tmux_note=""
+    if [ -n "$TMUX" ] && tmux set-buffer -- "$review_commit"; then
+      tmux_note=" (copied to tmux paste buffer)"
+    fi
+    echo "review_done: committed on '$original_branch' as $review_commit$tmux_note"
+  fi
+
   if ! git branch -d "$review_branch"; then
     echo "review_done: failed to delete review branch '$review_branch'."
     return 1
   fi
-
-  local tracked_changes
-  tracked_changes=$(git status --porcelain --untracked-files=no)
-  if [ -z "$tracked_changes" ]; then
-    echo "review_done: no tracked review feedback to commit; working tree is clean."
-    return 0
-  fi
-
-  if ! git commit -am "$review_commit_msg"; then
-    echo "review_done: failed to commit review feedback."
-    return 1
-  fi
-
-  local review_commit
-  review_commit=$(git rev-parse HEAD)
-  local tmux_note=""
-  if [ -n "$TMUX" ] && tmux set-buffer -- "$review_commit"; then
-    tmux_note=" (copied to tmux paste buffer)"
-  fi
-  echo "review_done: committed on '$original_branch' as $review_commit$tmux_note"
 }
